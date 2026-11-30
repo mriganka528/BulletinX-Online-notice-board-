@@ -8,17 +8,31 @@ datasource db {
 }
 
 model Notice {
-  id          String   @id @default(uuid())
+  id          String        @id @default(uuid())
   title       String
   content     String
   status      Status
   category    Category
-  dateCreated DateTime @default(now())
+  dateCreated DateTime      @default(now())
   noticeURL   String
   priority    Priority
-  admin       Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  admin       Admin         @relation(fields: [adminId], references: [id], onDelete: Cascade)
   adminId     String
-  dateUpdated DateTime @updatedAt
+  dateUpdated DateTime      @updatedAt
+  pinned      Boolean       @default(false)
+  publishAt   DateTime?
+  expiresAt   DateTime?
+  eventAt     DateTime?
+  teamId      String?
+  team        Team?         @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  savedBy     SavedNotice[]
+
+  @@index([dateCreated])
+  @@index([status, dateCreated])
+  @@index([status, publishAt])
+  @@index([teamId, dateCreated])
+  @@index([category, status])
+  @@index([adminId])
 }
 
 enum Priority {
@@ -65,9 +79,46 @@ model Admin {
   middleName          String?
   lastName            String
   email               String                @unique
-  clerkId             String                @unique
+  // Kept nullable so existing Admin and Notice IDs remain intact during the migration.
+  clerkId             String?               @unique
+  passwordHash        String?
+  emailVerifiedAt     DateTime?
   Notice              Notice[]
   AdminSubscribedUser AdminSubscribedUser[]
+  sessions            AdminSession[]
+  authTokens          AuthToken[]
+  ownedTeams          Team[]
+  teamMemberships     TeamMember[]
+}
+
+model AdminSession {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  adminId   String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  admin     Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, expiresAt])
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+model AuthToken {
+  id         String        @id @default(uuid())
+  tokenHash  String        @unique
+  adminId    String
+  type       AuthTokenType
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime      @default(now())
+  admin      Admin         @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, type, expiresAt])
 }
 
 model AdminSubscribedUser {
@@ -78,4 +129,38 @@ model AdminSubscribedUser {
   subscriber Subscriber @relation(fields: [subscribedUserId], references: [id], onDelete: Cascade)
 
   @@id([adminId, subscribedUserId])
+}
+
+model Team {
+  id        String       @id @default(uuid())
+  name      String
+  ownerId   String
+  owner     Admin        @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  createdAt DateTime     @default(now())
+  members   TeamMember[]
+  notices   Notice[]
+
+  @@index([ownerId])
+}
+
+model TeamMember {
+  teamId    String
+  adminId   String
+  createdAt DateTime @default(now())
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, adminId])
+  @@index([adminId])
+}
+
+model SavedNotice {
+  readerId  String
+  noticeId  String
+  createdAt DateTime @default(now())
+  notice    Notice   @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  @@id([readerId, noticeId])
+  @@index([readerId, createdAt])
+  @@index([noticeId])
 }

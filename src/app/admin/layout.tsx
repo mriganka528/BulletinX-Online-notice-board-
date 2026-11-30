@@ -1,35 +1,29 @@
-import prismadb from "@/lib/prismadb";
-import Navbar from "./components/Navbar";
-import { auth } from "@clerk/nextjs/server";
+import { ClerkProvider } from "@clerk/nextjs";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Toaster } from 'react-hot-toast';
-export default async function AdminLayout({
-    children,
-}: Readonly<{
-    children: React.ReactNode;
-}>) {
-    const { userId } = await auth()
-    if (!userId) {
-        redirect('/sign-in')
-    }
-    const findAdmin = await prismadb.admin.findUnique({
-        where: {
-            clerkId: userId
-        }
-    })
-    if (!findAdmin) {
-        redirect('/register-admin')
-    }
+import { Toaster } from "react-hot-toast";
+import { QuickFindProvider } from "@/components/board/quick-find";
+import { getWorkspaceContext } from "@/lib/workspaces";
+import Navbar from "./components/Navbar";
 
-    return (
-        <>
-            <Navbar />
-            <div className="px-5 py-24 sm:px-10 sm:py-32 w-svw">
-                {children}
-                <Toaster position="top-center"
-                    reverseOrder={false} />
-            </div>
-        </>
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-    );
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const teamWorkspace = await getWorkspaceContext();
+  if (!teamWorkspace) redirect("/sign-in");
+
+  const { admin, name, selected, enabled, teams } = teamWorkspace;
+  const workspace = (
+    <QuickFindProvider scope="admin">
+      <div className="workspace-frame min-h-screen">
+        <Navbar current={{ id: selected?.id ?? "", name }} teams={[{ id: "", name: "General board" }, ...teams.map(({ id, name }) => ({ id, name }))]}
+          enabled={enabled} clerk={admin.provider === "clerk"} name={[admin.firstName, admin.lastName].filter(Boolean).join(" ")} />
+        <main id="main-content" className="mx-auto w-full min-w-0 max-w-[1490px] px-4 py-6 sm:px-8 sm:py-9 lg:col-start-2 lg:px-10">
+          {children}
+          <Toaster position="top-right" />
+        </main>
+      </div>
+    </QuickFindProvider>
+  );
+  return admin.provider === "clerk" ? <ClerkProvider>{workspace}</ClerkProvider> : workspace;
 }

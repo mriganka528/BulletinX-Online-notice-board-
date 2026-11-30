@@ -1,72 +1,33 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { Status, Category, Priority } from "@prisma/client";
-import { noticeSchema } from "@/schemas/notice/noticeSchema";
+import { hasPublishingFields, noticeBaseSelect, publishingSelect } from "@/lib/notice-columns";
 import prismadb from "@/lib/prismadb";
+import { getWorkspaceContext } from "@/lib/workspaces";
+import { noticeValues, parseNoticeForm } from "@/lib/notice-input";
+import { PUBLIC_BOARD_TAG } from "@/lib/public-notices";
 
-export async function POST(req: Request) {
-    try {
-        //  Authenticate the user
-        const user = await currentUser()
-        const { userId } = await auth()
+export async function POST(request: Request) {
+  try {
+    const workspace = await getWorkspaceContext();
+    const admin = workspace?.admin;
+    if (!workspace || !admin) return NextResponse.json({ success: false, message: "Sign in to publish notices." }, { status: 401 });
 
-        if (!user || !userId) {
-            return NextResponse.json(
-                { success: false, message: "Authentication error" },
-                { status: 401 }
-            );
-        }
-        const getAdmin = await prismadb.admin.findUnique({
-            where: {
-                clerkId: userId
-            }
-        })
-        if (!getAdmin) {
-            return NextResponse.json({
-                success: false, message: "Admin not found"
-            }, { status: 404 })
-        }
-        //  Parse FormData
-        const formData = await req.formData();
-        const title = formData.get("title") as string;
-        const content = formData.get("content") as string;
-        const status = formData.get("status")?.toString().toUpperCase() as Status;
-        const category = formData.get("category") as Category;
-        const fileUrl = formData.get("fileUrl") as string;
-        const priority = formData.get("priority") as Priority
-
-
-        // Validate form data using Zod
-        const validation = noticeSchema.safeParse({ title, content, status, category, fileUrl, priority });
-        if (!validation.success) {
-            return NextResponse.json(
-                { success: false, message: "Validation failed", errors: validation.error.errors },
-                { status: 400 }
-            );
-        }
-
-
-        const newNotice = await prismadb.notice.create({
-            data: {
-                title,
-                content,
-                status,
-                category,
-                noticeURL: fileUrl,
-                priority,
-                adminId: getAdmin.id,
-            },
-        });
-
-        return NextResponse.json(
-            { success: true, message: "Notice uploaded successfully", newNotice },
-            { status: 200 }
-        );
-    } catch (error) {
-        console.error(error)
-        return NextResponse.json(
-            { success: false, message: "Internal server error" },
-            { status: 500 }
-        );
+    const [form, publishing] = await Promise.all([request.formData(), hasPublishingFields()]);
+    const submitted = form.get("workspaceTeamId");
+    if (submitted !== null && submitted !== (workspace.selected?.id ?? "")) return NextResponse.json({ success: false, message: "The workspace changed. Reload this editor before saving." }, { status: 409 });
+    const validation = parseNoticeForm(form, publishing);
+    if (!validation.success) {
+      return NextResponse.json({ success: false, message: validation.error.issues[0]?.message, errors: validation.error.issues }, { status: 400 });
     }
+
+    if (!publishing && (validation.data.status === "SCHEDULED" || validation.data.pinned || validation.data.expiresAt || validation.data.eventAt)) {
+      return NextResponse.json({ success: false, message: "The publishing database update is required for advanced controls." }, { status: 409 });
+    }
+    const newNotice = await prismadb.notice.create({ data: { ...noticeValues(validation.data, undefined, publishing), adminId: admin.id, ...(workspace.selected && { teamId: workspace.selected.id }) }, select: { ...noticeBaseSelect, ...publishingSelect(publishing) } });
+    revalidateTag(PUBLIC_BOARD_TAG);
+    return NextResponse.json({ success: true, message: "Notice saved.", newNotice });
+  } catch (error) {
+    console.error("Notice creation failed", error);
+    return NextResponse.json({ success: false, message: "Could not save the notice." }, { status: 500 });
+  }
 }

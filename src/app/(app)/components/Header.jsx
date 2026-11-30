@@ -31,6 +31,10 @@ export default function Header() {
         className="w-full h-[90vh] object-cover rounded-xl"
         autoPlay
         muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
       />
 
       {/* Header */}
@@ -52,9 +56,9 @@ export default function Header() {
             <Image src="/assets/bulletein.png"
               width={45}
               height={45}
-              alt=" bulletinX Logo"
+              alt="BulletinX logo"
               className="object-contain" />
-            <h1 className="font-bold ">bulletinX</h1>
+            <span className="font-bold">BulletinX</span>
           </Link>
 
 
@@ -68,10 +72,10 @@ export default function Header() {
 
       {/* Hero Content */}
       <div className="absolute z-5 text-white text-center p-6 rounded-lg">
-        <h2 className="text-5xl font-bold">Smart notices for a smarter YOU</h2>
-        <p className="mt-4 text-2xl mb-7">Welcome to bulletinX!</p>
-        <Link href={'/notices'} className="mt-6 px-6 py-3 bg-gray-800 text-[#fffff] rounded-full shadow-md hover:bg-gray-200 font-bold">
-          VIEW NOW
+        <h2 className="text-3xl sm:text-5xl font-bold">Smart notices for a smarter you</h2>
+        <p className="mt-4 text-xl sm:text-2xl mb-7">Welcome to BulletinX</p>
+        <Link href="/notices" className="mt-6 px-6 py-3 bg-gray-800 text-white rounded-full shadow-md hover:bg-gray-200 hover:text-gray-900 font-bold">
+          View notices
         </Link>
       </div>
     </section>

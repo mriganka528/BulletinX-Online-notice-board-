@@ -1,9 +1,7 @@
 import { z } from "zod";
+
 export const userSchema = z.object({
-  name: z.string().min(3, { message: "Name must contain 3 characters" }),
-  email: z
-    .string()
-    .min(1, { message: "This field has to be filled." })
-    .email("This is not a valid email."),
-  feedback: z.string()
-})
+  name: z.string().trim().min(3, "Enter at least 3 characters for your name.").max(100),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
+  feedback: z.string().trim().max(1000).default(""),
+});

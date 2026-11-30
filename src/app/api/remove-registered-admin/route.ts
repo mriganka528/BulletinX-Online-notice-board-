@@ -1,53 +1,31 @@
-import prismadb from "@/lib/prismadb";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-export async function DELETE(req: Request) {
-    try {
-        const user = await currentUser()
-        const { userId } = await auth()
-        if (!user || !userId) {
-            return NextResponse.json(
-                { success: false, message: "Authentication error" },
-                { status: 401 }
-            );
-        }
-        const body = await req.json();
-        const { id }: { id: string } = body
-        console.log("IDDDDDDDDDD", id);
-        console.log(userId === id)
-        if (userId === id) {
-            const isAdminExist = await prismadb.admin.findUnique({
-                where: {
-                    clerkId: id
-                }
-            });
-            if (!isAdminExist) {
-                return NextResponse.json(
-                    { success: true, message: "Admin doesn't exist" },
-                    { status: 404 }
-                );
-            }
-            await prismadb.admin.delete({
-                where: {
-                    clerkId: id
-                }
-            })
+import prismadb from "@/lib/prismadb";
+import { PUBLIC_BOARD_TAG } from "@/lib/public-notices";
+import { hasWorkspaceSchema } from "@/lib/workspaces";
+import { getCurrentAdmin } from "@/lib/adminAuth";
 
-            return NextResponse.json(
-                { success: true, message: "Admins fatched successfully" },
-                { status: 200 }
-            );
-        } else {
-            return NextResponse.json(
-                { success: false, message: "Wrong id is passed" },
-                { status: 502 }
-            );
-        }
-    } catch (error) {
-        console.error(error)
-        return NextResponse.json(
-            { success: false, message: "Internal server error" },
-            { status: 500 }
-        );
+export async function DELETE(request: Request) {
+  try {
+    const admin = await getCurrentAdmin();
+    if (!admin) return NextResponse.json({ success: false, message: "Authentication required." }, { status: 401 });
+    const body = await request.json().catch(() => null);
+    if (body?.id !== admin.id) {
+      return NextResponse.json({ success: false, message: "You can only remove your own admin account." }, { status: 403 });
     }
+
+    if (await hasWorkspaceSchema()) {
+      const [owned, authored] = await Promise.all([
+        prismadb.team.count({ where: { ownerId: admin.id } }),
+        prismadb.notice.count({ where: { adminId: admin.id, teamId: { not: null } } }),
+      ]);
+      if (owned || authored) return NextResponse.json({ message: "Transfer team ownership and resolve team notices before deleting your account." }, { status: 409 });
+    }
+    await prismadb.admin.delete({ where: { id: admin.id }, select: { id: true } });
+    revalidateTag(PUBLIC_BOARD_TAG);
+    return NextResponse.json({ success: true, message: "Admin account removed." });
+  } catch (error) {
+    console.error("Admin account removal failed", error);
+    return NextResponse.json({ success: false, message: "Could not remove your admin account." }, { status: 500 });
+  }
 }

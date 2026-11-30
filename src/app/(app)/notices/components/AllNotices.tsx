@@ -1,6 +1,6 @@
 "use client";
 import React from 'react'
-import { useState, } from "react";
+import { useEffect, useRef, useState, } from "react";
 import { Category, Notice, Priority } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,13 +26,17 @@ import { Calendar } from "@/components/ui/calendar";
 import NoticeCard from './NoticeCard';
 import { motion } from "framer-motion"
 import Image from 'next/image';
+import { usePathname, useRouter } from 'next/navigation';
 interface AllNoticesProps {
     notices: Notice[]
     totalnotices: number;
     category?: string;
     priority?: string;
+    search?: string;
+    currentPage: number;
+    pageCount: number;
 }
-const AllNotices: React.FC<AllNoticesProps> = ({ notices, totalnotices, category, priority }) => {
+const AllNotices: React.FC<AllNoticesProps> = ({ notices, totalnotices, category, priority, search = "", currentPage, pageCount }) => {
     const categories: { value: Category; label: string }[] = [
         { value: "Academic", label: "Academic" },
         { value: "Events", label: "Events" },
@@ -50,12 +54,15 @@ const AllNotices: React.FC<AllNoticesProps> = ({ notices, totalnotices, category
         { value: "Medium", label: "Medium" },
         { value: "Low", label: "Low" }
     ]
-    const [searchQuery, setSearchQuery] = useState("");
+    const router = useRouter();
+    const pathname = usePathname();
+    const [searchQuery, setSearchQuery] = useState(search);
     const [openCategory, setOpenCategory] = useState(false);
     const [openPriority, setOpenPriority] = useState(false);
-    const [selectedCategories, setSelectedCategories] = useState<Category[]>([]);
-    const [selectedPriorities, setSelectedPriorities] = useState<Priority[]>([]);
+    const [selectedCategories, setSelectedCategories] = useState<Category[]>(category ? category.split(",") as Category[] : []);
+    const [selectedPriorities, setSelectedPriorities] = useState<Priority[]>(priority ? priority.split(",") as Priority[] : []);
     const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+    const firstRender = useRef(true);
 
     //Toggle category selection
     const toggleCategory = (category: Category) => {
@@ -81,29 +88,35 @@ const AllNotices: React.FC<AllNoticesProps> = ({ notices, totalnotices, category
         setSearchQuery("");
         setDateRange(undefined);
     };
-    const filteredNotices = notices.filter((notice) => {
-        // Search filter
-        const matchesSearch =
-            notice.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            notice.content.toLowerCase().includes(searchQuery.toLowerCase())
+    // Filtering and pagination happen on the server. Keep the URL as the single source of truth
+    // so browser refreshes and shared links produce the same result.
+    useEffect(() => {
+        if (firstRender.current) {
+            firstRender.current = false;
+            return;
+        }
+        const timeout = window.setTimeout(() => {
+            const params = new URLSearchParams();
+            if (searchQuery.trim()) params.set("q", searchQuery.trim());
+            if (selectedCategories.length) params.set("category", selectedCategories.join(","));
+            if (selectedPriorities.length) params.set("priority", selectedPriorities.join(","));
+            if (dateRange?.from) params.set("from", dateRange.from.toISOString());
+            if (dateRange?.to) {
+                const end = new Date(dateRange.to);
+                end.setHours(23, 59, 59, 999);
+                params.set("to", end.toISOString());
+            }
+            params.set("page", "1");
+            router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+        }, 300);
+        return () => window.clearTimeout(timeout);
+    }, [searchQuery, selectedCategories, selectedPriorities, dateRange, pathname, router]);
 
-        // Category filter
-        const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(notice.category)
-
-        // Priority filter
-        const matchesPriority = selectedPriorities.length === 0 || selectedPriorities.includes(notice.priority)
-
-        // Date range filter
-        const noticeDate = new Date(notice.dateCreated)
-        const matchesDateRange =
-            !dateRange ||
-            !dateRange.from ||
-            (!dateRange.to && noticeDate >= dateRange.from) ||
-            (dateRange.to && noticeDate >= dateRange.from && noticeDate <= dateRange.to)
-
-
-        return matchesSearch && matchesCategory && matchesPriority && matchesDateRange;
-    })
+    const goToPage = (page: number) => {
+        const params = new URLSearchParams(window.location.search);
+        params.set("page", String(page));
+        router.push(`${pathname}?${params.toString()}`);
+    };
     return (
         <div className="container  mx-auto py-0 space-y-6">
             {/* Header */}
@@ -318,8 +331,8 @@ const AllNotices: React.FC<AllNoticesProps> = ({ notices, totalnotices, category
 
             <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                 {
-                    filteredNotices.length > 0 ? (
-                        filteredNotices.map((notice, index) => (
+                    notices.length > 0 ? (
+                        notices.map((notice, index) => (
                             <motion.div key={notice.id} initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: index * 0.05, duration: 0.3 }}
@@ -330,11 +343,25 @@ const AllNotices: React.FC<AllNoticesProps> = ({ notices, totalnotices, category
                     ) : (
                         <div className="col-span-3 flex  flex-col space-y-3 justify-center items-center  text-gray-500">
                             <Image src={'/assets/undraw_mobile-search_macy.svg'} height={250} width={250} alt='No result' />
-                            <span>No notice Found</span>
+                            <span>No notices match these filters.</span>
                         </div>
                     )
                 }
             </div>
+
+            {pageCount > 1 && (
+                <nav className="flex items-center justify-center gap-3 pt-4" aria-label="Notices pagination">
+                    <Button variant="outline" disabled={currentPage <= 1} onClick={() => goToPage(currentPage - 1)}>
+                        Previous
+                    </Button>
+                    <span className="text-sm text-muted-foreground" aria-live="polite">
+                        Page {currentPage} of {pageCount}
+                    </span>
+                    <Button variant="outline" disabled={currentPage >= pageCount} onClick={() => goToPage(currentPage + 1)}>
+                        Next
+                    </Button>
+                </nav>
+            )}
 
 
         </div>

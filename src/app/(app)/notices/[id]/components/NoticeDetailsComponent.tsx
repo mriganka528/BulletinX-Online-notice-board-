@@ -38,7 +38,8 @@ const NoticeDetailsComponent = ({ noticeDetails }: { noticeDetails: Notice }) =>
         router.back()
     }
     const currentUrl = usePathname()
-    const pathName = `${NEXT_PUBLIC_APP_HOST_URL}${currentUrl}`
+    const baseUrl = NEXT_PUBLIC_APP_HOST_URL || (typeof window !== "undefined" ? window.location.origin : "")
+    const pathName = `${baseUrl}${currentUrl}`
     // Status badge colors
     const getStatusColor = (status: string) => {
         switch (status) {
@@ -68,12 +69,15 @@ const NoticeDetailsComponent = ({ noticeDetails }: { noticeDetails: Notice }) =>
                 return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
         }
     }
-    const copyToClipboard = () => {
-        navigator.clipboard.writeText(pathName);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-
-        toast.success('Link copied to clipboard');
+    const copyToClipboard = async () => {
+        try {
+            await navigator.clipboard.writeText(pathName);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+            toast.success('Link copied to clipboard');
+        } catch {
+            toast.error('Unable to copy the link');
+        }
     }
     const sharePlateform = [
         {
@@ -112,7 +116,7 @@ const NoticeDetailsComponent = ({ noticeDetails }: { noticeDetails: Notice }) =>
                 <ThreadsIcon size={40} round={true} /></TwitterShareButton>,
         },
         {
-            name: "Messanger",
+         name: "Messenger",
             component: <FacebookMessengerShareButton url={pathName} appId=''>
                 <FacebookMessengerIcon size={40} round={true} /></FacebookMessengerShareButton>,
         }

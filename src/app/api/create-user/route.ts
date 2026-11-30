@@ -1,9 +1,10 @@
+import { Prisma } from "@prisma/client";
 import prismadb from "@/lib/prismadb";
 import { userSchema } from "@/schemas/user/userSchema";
 import { NextResponse } from "next/server";
 export async function POST(req: Request) {
     try {
-        const body = await req.json();
+        const body = await req.json().catch(() => null);
         const validationResult = userSchema.safeParse(body);
         if (!validationResult.success) {
             return NextResponse.json(
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
                 { status: 400 }
             );
         }
-        const { name, email, feedback } = body
+        const { name, email, feedback } = validationResult.data
         const existingUser = await prismadb.subscriber.findUnique({
             where: {
                 email
@@ -19,10 +20,10 @@ export async function POST(req: Request) {
         })
         if (existingUser) {
             return NextResponse.json({
-                success: false, message: "You have already suscribed to our newsletter"
+                success: false, message: "You have already subscribed to our newsletter"
             }, { status: 409 })
         }
-        const newUser = await prismadb.subscriber.create({
+        await prismadb.subscriber.create({
             data: {
                 name,
                 email,
@@ -30,9 +31,12 @@ export async function POST(req: Request) {
             }
         })
         return NextResponse.json({
-            success: true, message: `User has been created successfully,${newUser}`
+            success: true, message: "You have successfully subscribed to our newsletter"
         }, { status: 200 })
     } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+            return NextResponse.json({ success: false, message: "You have already subscribed to our newsletter" }, { status: 409 });
+        }
         console.error("Error creating user: ", error);
         return NextResponse.json(
             { success: false, message: "Internal server error" },

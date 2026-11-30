@@ -84,7 +84,7 @@ const MobileNav = () => {
                   height={70}
                   className="object-contain"
                 />
-                <h1 className="font-bold text-lg text-center">bulleteinX</h1>
+                <span className="font-bold text-lg text-center">BulletinX</span>
 
               </Link>
             </SheetTitle>

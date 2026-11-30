@@ -1,24 +1,39 @@
-import prismadb from '@/lib/prismadb'
-import React from 'react'
-import NoticeDetailsComponent from './components/NoticeDetailsComponent'
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { NoticeArticle } from "@/components/board/notice-article";
+import { getPublicNotice } from "@/lib/public-notices";
+import { summaryFor } from "@/lib/notice-presentation";
+import { getSiteUrl } from "@/lib/site-url";
 
-const page = async ({ params: paramsPromise }: { params: Promise<{ id: string }> }) => {
+type Props = { params: Promise<{ id: string }> };
+export const dynamic = "force-dynamic";
 
-    const params = await paramsPromise
-    const noticeDetails = await prismadb.notice.findUnique({
-        where: {
-            id: params.id
-        }
-    })
-
-    if (!noticeDetails) {
-        return <div>Notice not found</div>
-    }
-    return (
-        <div className='mt-5 bg-gray-50 p-4 rounded-lg sm:mt-0'>
-            <NoticeDetailsComponent noticeDetails={noticeDetails} />
-        </div>
-    )
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const notice = await getPublicNotice(id);
+  if (!notice) return { title: "Notice unavailable", robots: { index: false, follow: false } };
+  const path = "/notices/" + encodeURIComponent(id);
+  const description = summaryFor(notice.content);
+  return {
+    title: notice.title, description, alternates: { canonical: path, types: { "application/rss+xml": "/feed.xml" } },
+    openGraph: { type: "article", title: notice.title, description, siteName: "BulletinX", url: path, publishedTime: (notice.publishAt ?? notice.dateCreated).toISOString(), modifiedTime: notice.dateUpdated.toISOString(), images: ["/assets/board-library.webp"] },
+    twitter: { card: "summary_large_image", title: notice.title, description, images: ["/assets/board-library.webp"] },
+  };
 }
 
-export default page
+export default async function NoticePage({ params }: Props) {
+  const { id } = await params;
+  const notice = await getPublicNotice(id);
+  if (!notice) notFound();
+  const structuredData = {
+    "@context": "https://schema.org", "@type": "Article",
+    headline: notice.title, description: summaryFor(notice.content),
+    datePublished: (notice.publishAt ?? notice.dateCreated).toISOString(), dateModified: notice.dateUpdated.toISOString(),
+    mainEntityOfPage: getSiteUrl() + "/notices/" + encodeURIComponent(id),
+    author: { "@type": "Organization", name: "BulletinX" },
+  };
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\u003c") }} />
+    <NoticeArticle notice={notice} />
+  </>;
+}

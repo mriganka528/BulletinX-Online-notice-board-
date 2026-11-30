@@ -1,185 +1,80 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { FileText, User, ChartBarStacked, ShieldCheck, CalendarCheck, GraduationCap, School, BookOpenCheck, HeartPulse, LibraryBig, Medal, HandHelping, Cpu, School2, ChartSpline, } from "lucide-react"
-import { NoticeChart } from "./components/NoticeChart"
-import getTotalNotice from "@/lib/getTotalNotice"
-import getNoticeUploadGrowth from "@/lib/getNoticeUploadGrowth"
-import getTotalActiveNotice from "@/lib/getTotalActiveNotice"
-import getWeeklyNoticeGrowth from "@/lib/getWeeklyNoticeGrowth"
-import getSubscribedUser from "@/lib/getSubscribedUser"
-import getTotalScheduledNotice from "@/lib/getTotalScheduledNotice"
-import getTotalCategories from "@/lib/getTotalCategories"
-import { Category } from "@prisma/client"
-import getCategoryDetails from "@/lib/categoryDetails/getCategoryDetails"
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getWorkspaceContext } from "@/lib/workspaces";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PublishingActivity } from "./components/PublishingActivity";
+import { ArrowRight, ArrowUpRight, CalendarClock, FileText, Globe, PenLine, Plus, Users } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import prismadb from "@/lib/prismadb";
+import { categoryLabels, formatNoticeDate } from "@/lib/notice-presentation";
+import { hasPublishingFields, publishingSelect, withPublishingFields } from "@/lib/notice-columns";
+import { publicNoticeWhere } from "@/lib/public-notices";
+import { statusFilter } from "@/lib/admin-notices";
+import { WorkspaceHeading } from "./components/WorkspaceHeading";
+import { WorkspaceNoticeTable } from "./components/WorkspaceNoticeTable";
 
-export function generateMetadata() {
-  return {
-    title: 'Dashboard',
-    description: 'Admin dashboard',
-  }
-}
-export default async function Dashboard() {
+export const metadata: Metadata = { title: "Workspace overview" };
 
-  const [
-    totalNotice,
-    noticeUploadGrowth,
-    totalActiveNotice,
-    weeklyNoticeUploadGrowth,
-    subscribedUser,
-    totalScheduledNotice,
-    totalCategories,
-  ] = await Promise.all([
-    getTotalNotice(),
-    getNoticeUploadGrowth(),
-    getTotalActiveNotice(),
-    getWeeklyNoticeGrowth(),
-    getSubscribedUser(),
-    getTotalScheduledNotice(),
-    getTotalCategories(),
-  ])
-
-  const categoryManu = [
-    {
-      name: Category.Academic,
-      icon: GraduationCap
-    },
-    {
-      name: Category.ExamResults,
-      icon: BookOpenCheck
-    },
-    {
-      name: Category.FinalExam,
-      icon: School2
-    },
-    {
-      name: Category.Revaluation,
-      icon: ChartSpline
-    },
-    {
-      name: Category.Administrative,
-      icon: ShieldCheck
-    }, {
-      name: Category.CampusLife,
-      icon: School
-    }, {
-      name: Category.Career,
-      icon: BookOpenCheck
-    }, {
-      name: Category.Events,
-      icon: CalendarCheck
-    }, {
-      name: Category.HealthAndWellness,
-      icon: HeartPulse
-    }, {
-      name: Category.Library,
-      icon: LibraryBig
-    }, {
-      name: Category.Sports,
-      icon: Medal
-    },
-    {
-      name: Category.StudentServices,
-      icon: HandHelping
-    }, {
-      name: Category.Technology,
-      icon: Cpu
-    }
-  ]
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Dashboard</h1>
-
-      {/* Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Notices</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalNotice}</div>
-            <p className="text-xs text-muted-foreground">{noticeUploadGrowth}% from last month</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Notices</CardTitle>
-            <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalActiveNotice}</div>
-            <p className="text-xs text-muted-foreground">{weeklyNoticeUploadGrowth}% from last week</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Scheduled Notice</CardTitle>
-            <CalendarCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalScheduledNotice}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Categories</CardTitle>
-            <ChartBarStacked className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalCategories}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Suscribed Users</CardTitle>
-            <User className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{subscribedUser}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Main content area */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-        {/* Notice Chart */}
-        <Card className="md:col-span-3">
-          <CardHeader>
-            <CardTitle>Notice Activity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <NoticeChart />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Category Overview */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Category Overview</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {categoryManu.map((category, index) => (
-              <Card key={index}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{category.name}</CardTitle>
-                  <category.icon className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{getCategoryDetails(category.name)}</div>
-                  <p className="text-xs text-muted-foreground">Active notices</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ activity?: string }> }) {
+  const [{ activity }, workspace] = await Promise.all([searchParams, getWorkspaceContext()]);
+  if (!workspace) redirect("/sign-in");
+  const period = activity === "last" || activity === "previous" ? activity : "current";
+  const now = new Date();
+  const publishing = await hasPublishingFields();
+  const published = publicNoticeWhere(now, publishing);
+  const scheduledWhere = statusFilter("SCHEDULED", now, publishing);
+  const [active, drafts, scheduled, audience, recent, categoryGroups] = await Promise.all([
+    prismadb.notice.count({ where: { ...workspace.noticeWhere, ...published } }),
+    prismadb.notice.count({ where: { ...workspace.noticeWhere, status: "DRAFT" } }),
+    prismadb.notice.count({ where: { ...workspace.noticeWhere, ...scheduledWhere } }),
+    prismadb.subscriber.count(),
+    prismadb.notice.findMany({
+      where: workspace.noticeWhere,
+      orderBy: [{ dateUpdated: "desc" }, { id: "desc" }], take: 6,
+      select: { id: true, title: true, status: true, category: true, priority: true, dateCreated: true, ...publishingSelect(publishing) },
+    }),
+    prismadb.notice.groupBy({ by: ["category"], where: { ...workspace.noticeWhere, ...published }, _count: { _all: true }, orderBy: { _count: { category: "desc" } }, take: 5 }),
+  ]);
+  const metrics = [
+    { label: "Published", value: active, icon: Globe, href: "/admin/notices?status=ACTIVE" },
+    { label: "Drafts", value: drafts, icon: PenLine, href: "/admin/notices?status=DRAFT" },
+    { label: "Scheduled", value: scheduled, icon: CalendarClock, href: "/admin/notices?status=SCHEDULED" },
+    { label: "Shared subscribers", value: audience, icon: Users, href: "/admin/users" },
+  ];
+  return <>
+    <WorkspaceHeading title="Overview" description={workspace.name + " · " + formatNoticeDate(now)}>
+      <Button asChild><Link href="/admin/content"><Plus /> New notice</Link></Button>
+    </WorkspaceHeading>
+    <section className="paper-decoration mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--panel)] p-6 text-[var(--panel-text)] sm:p-8">
+      <div><p className="eyebrow mb-2 text-[var(--panel-accent)]">Public notice board</p><h2 className="editorial text-3xl sm:text-[2.5rem]">Manage community updates.</h2></div>
+      <Button asChild variant="outline" className="border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link href={workspace.selected ? "/notices?team=" + encodeURIComponent(workspace.selected.id) : "/notices"}>Open public board <ArrowUpRight /></Link></Button>
+    </section>
+    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+      {metrics.map(({ label, value, icon: Icon, href }) => <Card key={label} className="relative shadow-none transition-colors hover:bg-muted/60">
+        <CardContent className="p-4 sm:p-5">
+          <div className="mb-3 flex justify-between gap-2 text-sm font-medium text-muted-foreground"><Link className="after:absolute after:inset-0" href={href}>{label}</Link><Icon className="size-4 shrink-0" /></div>
+          <p className="text-3xl font-semibold tabular-nums">{value}</p>
+        </CardContent>
+      </Card>)}
+    </div>
+    <Suspense key={period} fallback={<Skeleton className="mt-6 h-52 w-full" role="status" aria-label="Loading publishing activity" />}><PublishingActivity period={period} teamId={workspace.selected?.id ?? null} teamScope={workspace.enabled} /></Suspense>
+    <div className="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_290px]">
+      <section aria-labelledby="recent-notices" className="min-w-0">
+        <div className="mb-3 flex items-center justify-between gap-3"><h2 id="recent-notices" className="text-xl font-semibold tracking-tight">Recent activity</h2>
+          <Button asChild size="sm" variant="ghost"><Link href="/admin/notices">All notices <ArrowRight /></Link></Button></div>
+        <WorkspaceNoticeTable notices={recent.map(withPublishingFields)} emptyText="Your publishing activity will appear here." />
+      </section>
+      <Card className="shadow-none"><CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><FileText className="size-4 text-muted-foreground" /> Published by topic</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          {categoryGroups.length ? categoryGroups.map(({ category, _count }) => <div className="space-y-1.5" key={category}>
+            <div className="flex justify-between gap-2 text-sm"><Link className="hover:underline" href={"/admin/notices?status=ACTIVE&category=" + category}>{categoryLabels[category]}</Link><span className="text-muted-foreground">{_count._all}</span></div>
+            <progress value={_count._all} max={active} className="block h-1.5 w-full overflow-hidden rounded bg-muted accent-primary" aria-label={categoryLabels[category] + " proportion of published notices"} />
+          </div>) : <p className="text-sm text-muted-foreground">Publish a notice to see a topic breakdown.</p>}
         </CardContent>
       </Card>
     </div>
-  )
+  </>;
 }

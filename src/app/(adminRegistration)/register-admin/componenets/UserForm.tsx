@@ -1,177 +1,46 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import Image from "next/image";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
-import { useState } from "react";
-import axios from "axios";
-import { useRouter } from "next/navigation";
-import { toast } from "react-hot-toast";
+import { Label } from "@/components/ui/label";
 
-const formSchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  middleName: z.string().optional(),
-  lastName: z.string().min(1, "Last name is required"),
-});
+export default function UserForm({ inWorkspace = false, onCreated }: { inWorkspace?: boolean; onCreated?: (message: string) => void }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-type UserFormValues = z.infer<typeof formSchema>;
-
-export default function UserForm() {
-  const [submitting, setIsSubmitting] = useState<boolean>(false);
-  const router = useRouter()
-
-  const form = useForm<UserFormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      firstName: "",
-      middleName: "",
-      lastName: "",
-    },
-  });
-
-  // Handle form submission
-  const onSubmit = async (data: UserFormValues) => {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
     try {
-      setIsSubmitting(true)
-      const response = await axios.post('/api/register-admin', {
-        firstName: data.firstName,
-        middleName: data.middleName,
-        lastName: data.lastName
-      })
-      if (response.status === 200) {
-        router.replace('/admin')
-      }else{
-        toast.error("Failed to register admin")
-      }
-    } catch (error) {
-      toast.error("Falied to register admin")
-      console.error(error)
-    }
-
+      const body = Object.fromEntries(new FormData(event.currentTarget));
+      const response = await fetch("/api/register-admin", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Could not create the account.");
+      if (inWorkspace) { onCreated?.(result.message); router.refresh(); }
+      else router.replace("/sign-in?registered=1");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not create the account.");
+    } finally { setBusy(false); }
   }
 
-  return (
-    <div className="mt-10 bg-slate-50 bg-background flex flex-col items-center justify-center p-4">
-      <div className="absolute top-20 left-10 w-20 h-20 bg-blue-100 dark:bg-blue-900 rounded-full opacity-50 blur-xl" />
-      <div className="absolute bottom-20 right-10 w-32 h-32 bg-purple-100 dark:bg-purple-900 rounded-full opacity-50 blur-xl" />
-
-      <div className="w-full max-w-md relative z-10">
-        <div className="flex flex-col items-center mb-6">
-          <div className="w-20 h-20 relative mb-4 bg-white dark:bg-gray-800 rounded-full p-4 shadow-sm">
-            <Image
-              src="/assets/undraw_authentication.svg"
-              alt="Application Logo"
-              fill
-              className="object-contain p-1 h-[22rem] w-[22rem]"
-            />
-          </div>
-          <h1 className="text-3xl font-bold text-center   dark:text-gray-200">
-            Welcome!
-          </h1>
-        </div>
-
-        <Card className="border border-border bg-card shadow-lg">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-xl text-center text-foreground">Admin Registration</CardTitle>
-            <CardDescription className="text-center px-4 text-muted-foreground">
-              You haven&lsquo;t registered yourself yet. Please complete this form to continue your journey with us!
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="space-y-3">
-                  <FormField
-                    control={form.control}
-                    name="firstName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-foreground">First name</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter your first name"
-                            {...field}
-                            className="transition-all duration-200 focus:ring-2 focus:ring-blue-300 dark:focus:ring-blue-700"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="middleName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-foreground">Middle name</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter your middle name"
-                            {...field}
-                            className="transition-all duration-200 focus:ring-2 focus:ring-blue-300 dark:focus:ring-blue-700"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="lastName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-foreground">Last name</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter your last name"
-                            {...field}
-                            className="transition-all duration-200 focus:ring-2 focus:ring-blue-300 dark:focus:ring-blue-700"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="pt-2 flex justify-center">{
-                  submitting ?
-                    <div className="flex">
-                      <Loader2 className=" animate-spin mr-2" /> Registering....
-                    </div> : (
-                      <Button
-                        type="submit"
-                        variant={"default"}
-                        className="w-full transition-all duration-300 group"
-                      >
-                        Register Now
-                        <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                      </Button>
-                    )
-                }
-                </div>
-              </form>
-            </Form>
-          </CardContent>
-
-          <CardFooter className="flex flex-col space-y-2 pt-0">
-            <div className="w-full border-t my-2 border-gray-100 dark:border-gray-700"></div>
-            <div className="flex items-center text-sm text-muted-foreground justify-center">
-              <CheckCircle2 className="h-4 w-4 mr-2 text-green-500 dark:text-green-400" />
-              <span>Your information is secure with us</span>
-            </div>
-          </CardFooter>
-        </Card>
-      </div>
+  return <form onSubmit={submit} aria-busy={busy} className="space-y-4">
+    <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-1.5"><Label htmlFor="admin-first-name">First name</Label><Input id="admin-first-name" name="firstName" autoComplete="given-name" maxLength={80} required /></div>
+      <div className="space-y-1.5"><Label htmlFor="admin-last-name">Last name</Label><Input id="admin-last-name" name="lastName" autoComplete="family-name" maxLength={80} required /></div>
     </div>
-  );
+    <div className="space-y-1.5"><Label htmlFor="admin-middle-name">Middle name <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="admin-middle-name" name="middleName" autoComplete="additional-name" maxLength={80} /></div>
+    <div className="space-y-1.5"><Label htmlFor="admin-account-email">Email address</Label><Input id="admin-account-email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
+    <div className="space-y-1.5"><Label htmlFor="admin-account-password">Password</Label><Input id="admin-account-password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /><p className="text-xs text-muted-foreground">Use at least 12 characters.</p></div>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <Button type="submit" className="w-full" disabled={busy}>{busy ? "Creating account…" : "Create admin account"} <ArrowRight /></Button>
+    {!inWorkspace && <Link href="/sign-in" className="inline-block text-sm font-medium hover:underline">Back to sign in</Link>}
+  </form>;
 }

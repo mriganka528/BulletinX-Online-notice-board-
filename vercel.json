@@ -1,7 +1,3 @@
 {
-  "build": {
-    "env": {
-      "DATABASE_URL": "postgresql://neondb_owner:npg_jQUtCN6wv0Mm@ep-damp-cloud-a5aiogxy-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require"
-    }
-  }
+  "framework": "nextjs"
 }

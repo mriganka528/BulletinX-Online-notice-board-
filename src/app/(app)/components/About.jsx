@@ -43,7 +43,7 @@ export default function About() {
             <Link href="/newsletter" className="text-gray-800">
               NEWSLETTER
             </Link>
-            <Link href="/admin">ADMIN LOGIN</Link>
+              <Link href="/sign-in">ADMIN LOGIN</Link>
           </nav>
         </div>
       </header>
@@ -109,9 +109,9 @@ export default function About() {
             <div>
               {[
                 {
-                  question: "What is bulletinX?",
+                  question: "What is BulletinX?",
                   answer:
-                    "bulletinX is your trusted hub for everything happening around campus. Whether you're looking for the latest university updates, upcoming events, important announcements, or special opportunities, bulletinX is designed to keep students and faculty members informed and connected. Our goal is to make sure you never miss out on anything important, helping you stay engaged with the university community every day.",
+                    "BulletinX is your trusted hub for everything happening around campus. Whether you're looking for the latest university updates, upcoming events, important announcements, or special opportunities, BulletinX is designed to keep students and faculty members informed and connected.",
                 },
                 {
                   question: "How often is the information updated?",

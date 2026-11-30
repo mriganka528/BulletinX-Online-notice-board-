@@ -16,7 +16,7 @@ import { toast } from 'react-hot-toast'
 type NoticeWithAdmin = Prisma.NoticeGetPayload<{
     include: { admin: true };
 }>;
-const NoticeCard = ({ notice, onDelete }: { notice: NoticeWithAdmin; onDelete: (id: string) => void }) => {
+const NoticeCard = ({ notice, onDelete }: { notice: NoticeWithAdmin; onDelete: (id: string) => Promise<void> }) => {
     const getPriorityColor = (priority: string) => {
         switch (priority) {
             case "High":
@@ -34,7 +34,7 @@ const NoticeCard = ({ notice, onDelete }: { notice: NoticeWithAdmin; onDelete: (
     const handleDelete = async () => {
         setIsDeleting(true);
         try {
-            onDelete(notice.id);
+            await onDelete(notice.id);
         } catch (error) {
             console.error("Error deleting notice:", error);
             toast.error("Failed to delete notice");
@@ -127,10 +127,7 @@ const NoticeCard = ({ notice, onDelete }: { notice: NoticeWithAdmin; onDelete: (
                                         <div className='flex flex-col space-y-1 justify-start items-start'>
                                             <Label>Admin Name</Label>  < Input id='name' defaultValue={`${notice.admin.firstName}${(notice.admin.middleName)?.length !== 0 ? `${notice.admin.middleName}` : ""}${notice.admin.lastName}`} readOnly  />
                                         </div>
-                                        <div className='flex flex-col space-y-1 justify-start items-start'>
-                                            <Label>Email Address</Label>  < Input id='email' defaultValue={notice.admin.email} readOnly />
-                                        </div>
-                                        <div className='flex flex-col space-y-1 justify-start items-start'>
+                                         <div className='flex flex-col space-y-1 justify-start items-start'>
                                             <Label>Admin Id</Label>  < Input id='id' defaultValue={notice.adminId} readOnly />
                                         </div>
 

@@ -1,28 +1,8 @@
-import prismadb from "@/lib/prismadb";
-import { auth,  } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
-export default async function RegistratinLayout({
-    children,
-}: Readonly<{
-    children: React.ReactNode;
-}>) {
-    const { userId } = await auth()
-    if (!userId) {
-        redirect('/sign-in')
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth/auth-shell";
 
-    }
-    const findAdmin = await prismadb.admin.findUnique({
-        where: {
-            clerkId: userId
-        }
-    })
-    if (userId && findAdmin) {
-        redirect("/admin")
-    }
-    return (
-        <>
-            {children}
-        </>
+export const metadata: Metadata = { title: "First admin setup", robots: { index: false, follow: false } };
 
-    );
+export default function RegistrationLayout({ children }: { children: React.ReactNode }) {
+  return <AuthShell>{children}</AuthShell>;
 }

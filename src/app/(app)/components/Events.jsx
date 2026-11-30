@@ -19,7 +19,7 @@ const itemVariants = {
 export default function ThisMonthsEvents({ allEvenets }) {
   const featuredEvent = allEvenets
     .filter((event) => event.priority === "High")
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+    .sort((a, b) => new Date(b.dateCreated).getTime() - new Date(a.dateCreated).getTime())[0];
 
   const otherEvents = allEvenets.filter((event) => event.id !== featuredEvent?.id);
 
@@ -36,7 +36,7 @@ export default function ThisMonthsEvents({ allEvenets }) {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h1 className="text-6xl font-bold text-gray-800" style={{ fontFamily: "'Lora', serif" }}>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-800" style={{ fontFamily: "'Lora', serif" }}>
             This Month's Events
           </h1>
           <p className="text-gray-500 mt-4">
@@ -59,7 +59,7 @@ export default function ThisMonthsEvents({ allEvenets }) {
                 whileHover={{ scale: 1.02 }}
                 transition={{ type: "spring", stiffness: 300 }}
               >
-                <div className="relative rounded-2xl overflow-hidden shadow-lg h-[700px]">
+                <div className="relative rounded-2xl overflow-hidden shadow-lg h-[440px] sm:h-[560px] md:h-[700px]">
                   <Image
                     src="/assets/conference.jpg"
                     alt={featuredEvent.title || "Featured Event"}

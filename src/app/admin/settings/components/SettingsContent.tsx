@@ -3,7 +3,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from "@/components/ui/dialog"
-import { UserProfile } from "@clerk/clerk-react"
 import { Admin, Subscriber } from "@prisma/client"
 import { DialogTitle } from "@radix-ui/react-dialog"
 import { Separator } from "@radix-ui/react-select"
@@ -95,7 +94,7 @@ const SettingsContent = ({ tabId, theme, setTheme, registeredAdmins, userId }: S
     if (tabId === "account") {
         return (
             <motion.div variants={container} initial="hidden" animate="show">
-                <UserProfile />
+                <Card><CardHeader><CardTitle>Account</CardTitle><CardDescription>Your BulletinX administrator account.</CardDescription></CardHeader><CardContent><p className="text-sm text-muted-foreground">Administrator ID: {userId}</p></CardContent></Card>
             </motion.div>
         )
     }
@@ -258,11 +257,11 @@ const SettingsContent = ({ tabId, theme, setTheme, registeredAdmins, userId }: S
                                                 </Dialog>
                                                 <motion.div whileHover={{ scale: 1.01 }}
                                                     whileTap={{ scale: 0.98 }} className="flex justify-end">{
-                                                        (loading && admin.clerkId == userId) ? <Loader2 className=" animate-spin text-red-800" /> : (
+                                                         (loading && admin.id === userId) ? <Loader2 className=" animate-spin text-red-800" /> : (
                                                             <AlertDialog >
                                                                 <AlertDialogTrigger asChild>
                                                                     <Button
-                                                                        disabled={admin.clerkId !== userId}
+                                                                      disabled={admin.id !== userId}
                                                                         size={"sm"}
                                                                         className="text-[.75rem] rounded-md bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 transition-colors"
                                                                     >
@@ -276,7 +275,7 @@ const SettingsContent = ({ tabId, theme, setTheme, registeredAdmins, userId }: S
                                                                     </AlertDialogHeader>
                                                                     <AlertDialogFooter>
                                                                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                        <AlertDialogAction className='bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90' onClick={() => { removeAdmin(admin.clerkId) }}>{loading ? "Deleting..." : "Continue"}</AlertDialogAction>
+                                                                         <AlertDialogAction className='bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90' onClick={() => { removeAdmin(admin.id) }}>{loading ? "Deleting..." : "Continue"}</AlertDialogAction>
                                                                     </AlertDialogFooter>
                                                                 </AlertDialogContent>
                                                             </AlertDialog>

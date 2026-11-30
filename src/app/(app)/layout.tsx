@@ -1,19 +1,5 @@
-import { Toaster } from "react-hot-toast";
+import { SiteShell } from "@/components/board/site-shell";
 
-export default async function AppLayout({
-    children,
-}: Readonly<{
-    children: React.ReactNode;
-}>) {
-
-
-    return (
-        <div >
-            <div className="w-svw">
-                {children}
-                <Toaster position="top-center" reverseOrder={false} />
-            </div>
-        </div>
-    );
-
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return <SiteShell>{children}</SiteShell>;
 }
